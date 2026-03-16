@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>김유신 - PM & Developer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+              100: '#F1F5F9',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: #0F172A; color: #F1F5F9; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    /* Gradient text */
+    .gradient-text {
+      background: linear-gradient(135deg, #3B82F6, #06B6D4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Glassmorphism card */
+    .glass-card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    /* Navigation */
+    #navbar {
+      transition: background 0.3s ease, backdrop-filter 0.3s ease;
+    }
+    #navbar.scrolled {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+    }
+
+    /* Active nav link */
+    .nav-link { position: relative; }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0;
+      width: 0; height: 2px;
+      background: linear-gradient(90deg, #3B82F6, #06B6D4);
+      transition: width 0.3s ease;
+    }
+    .nav-link:hover::after,
+    .nav-link.active::after { width: 100%; }
+    .nav-link.active { color: #06B6D4; }
+
+    /* Particle canvas */
+    #particle-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+
+    /* Typing cursor */
+    .typing-cursor {
+      display: inline-block;
+      width: 3px;
+      height: 1.2em;
+      background: #06B6D4;
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.7s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* Fade-in on scroll */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Skill card hover */
+    .skill-card {
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .skill-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(59, 130, 246, 0.5);
+      box-shadow: 0 8px 32px rgba(59, 130, 246, 0.15);
+    }
+
+    /* Project card */
+    .project-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: pointer;
+    }
+    .project-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 48px rgba(59, 130, 246, 0.2);
+    }
+
+    /* Modal */
+    #modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    #modal-overlay.open { display: flex; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile menu */
+    #mobile-menu {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    #mobile-menu.open { max-height: 300px; }
+
+    /* Avatar gradient ring */
+    .avatar-ring {
+      background: linear-gradient(135deg, #3B82F6, #06B6D4);
+      padding: 3px;
+      border-radius: 50%;
+    }
+
+    /* Section divider */
+    .section-divider {
+      width: 60px;
+      height: 4px;
+      background: linear-gradient(90deg, #3B82F6, #06B6D4);
+      border-radius: 2px;
+      margin: 0 auto 2rem;
+    }
+
+    /* CTA button */
+    .btn-primary {
+      background: linear-gradient(135deg, #3B82F6, #06B6D4);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    /* Scroll indicator */
+    .scroll-indicator {
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(8px); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- [1] NAVIGATION -->
+<!-- ============================================================ -->
+<nav id="navbar" class="fixed top-0 left-0 right-0 z-50 px-6 py-4">
+  <div class="max-w-6xl mx-auto flex items-center justify-between">
+    <!-- Logo -->
+    <a href="#hero" class="gradient-text text-2xl font-black tracking-wider">KYS</a>
+
+    <!-- Desktop Menu -->
+    <ul class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+      <li><a href="#about"    class="nav-link hover:text-white transition-colors">About</a></li>
+      <li><a href="#skills"   class="nav-link hover:text-white transition-colors">Skills</a></li>
+      <li><a href="#projects" class="nav-link hover:text-white transition-colors">Projects</a></li>
+      <li><a href="#contact"  class="nav-link hover:text-white transition-colors">Contact</a></li>
+    </ul>
+
+    <!-- Mobile hamburger -->
+    <button id="hamburger" class="md:hidden flex flex-col gap-1.5 p-2" aria-label="메뉴 열기">
+      <span class="ham-line block w-6 h-0.5 bg-slate-300 transition-all duration-300"></span>
+      <span class="ham-line block w-6 h-0.5 bg-slate-300 transition-all duration-300"></span>
+      <span class="ham-line block w-6 h-0.5 bg-slate-300 transition-all duration-300"></span>
+    </button>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="md:hidden">
+    <ul class="flex flex-col gap-4 px-4 py-4 text-slate-300 text-sm font-medium border-t border-slate-700 mt-2">
+      <li><a href="#about"    class="mobile-nav hover:text-blue-400 transition-colors block">About</a></li>
+      <li><a href="#skills"   class="mobile-nav hover:text-blue-400 transition-colors block">Skills</a></li>
+      <li><a href="#projects" class="mobile-nav hover:text-blue-400 transition-colors block">Projects</a></li>
+      <li><a href="#contact"  class="mobile-nav hover:text-blue-400 transition-colors block">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ============================================================ -->
+<!-- [2] HERO SECTION -->
+<!-- ============================================================ -->
+<section id="hero" class="relative min-h-screen flex items-center justify-center overflow-hidden">
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- Background gradient overlay -->
+  <div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0F172A] pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-6 w-full">
+    <div class="grid md:grid-cols-2 gap-12 items-center">
+
+      <!-- 좌측: 텍스트 -->
+      <div class="text-center md:text-left order-2 md:order-1">
+        <p class="text-blue-400 text-sm font-semibold tracking-widest uppercase mb-4 fade-in">Welcome to my portfolio</p>
+        <h1 class="text-5xl md:text-7xl font-black mb-4 leading-tight fade-in">
+          <span class="gradient-text">김유신</span>
+          <span class="text-slate-400 text-2xl font-normal align-middle ml-2">(가명)</span>
+        </h1>
+        <div class="text-xl md:text-2xl text-slate-300 font-medium mb-2 h-10 fade-in">
+          <span id="typing-text"></span><span class="typing-cursor"></span>
+        </div>
+        <p class="text-slate-400 text-base md:text-lg mt-4 mb-10 fade-in">
+          사내 업무 시스템을 설계하고 구축하며,<br class="hidden md:block" />
+          기술로 조직의 생산성을 높입니다.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center md:items-start justify-center md:justify-start gap-4 fade-in">
+          <a href="#projects" class="btn-primary text-white font-semibold px-8 py-3 rounded-full shadow-lg">
+            프로젝트 보기
+          </a>
+          <a href="#contact" class="glass-card text-slate-200 font-semibold px-8 py-3 rounded-full hover:border-blue-400 transition-colors">
+            연락하기
+          </a>
+        </div>
+      </div>
+
+      <!-- 우측: 원형 프로필 사진 -->
+      <div class="flex justify-center order-1 md:order-2 fade-in">
+        <div class="avatar-ring" style="box-shadow: 0 0 40px rgba(59,130,246,0.3);">
+          <img src="./profile.jpg"
+               alt="프로필 사진"
+               class="w-64 h-64 rounded-full object-cover" />
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 scroll-indicator text-slate-500">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M7 10l5 5 5-5"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- [3] ABOUT SECTION -->
+<!-- ============================================================ -->
+<section id="about" class="py-24 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+      <h2 class="text-4xl font-black mb-3">About <span class="gradient-text">Me</span></h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-12 items-center">
+      <!-- Avatar + info -->
+      <div class="flex flex-col items-center md:items-start gap-6 fade-in">
+        <div class="avatar-ring">
+          <div class="w-36 h-36 rounded-full bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center text-5xl font-black gradient-text">
+            KY
+          </div>
+        </div>
+        <div>
+          <h3 class="text-2xl font-bold text-white mb-1">김유신</h3>
+          <p class="gradient-text font-semibold text-lg mb-4">PM & Developer</p>
+          <p class="text-slate-300 leading-relaxed max-w-md">
+            사내 업무 시스템을 구축하고 관리하는 부서의 장으로서,
+            기획부터 개발까지 전 과정을 직접 이끌고 있습니다.
+            기술과 비즈니스의 접점에서 실질적인 가치를 만드는 것을 추구합니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- Stats cards -->
+      <div class="grid grid-cols-2 gap-4 fade-in">
+        <div class="glass-card rounded-2xl p-6 text-center">
+          <div class="text-4xl font-black gradient-text mb-2" data-count="10">0</div>
+          <div class="text-slate-300 text-sm font-medium">년 이상 경력</div>
+        </div>
+        <div class="glass-card rounded-2xl p-6 text-center">
+          <div class="text-4xl font-black gradient-text mb-2" data-count="20">0</div>
+          <div class="text-slate-300 text-sm font-medium">+ 완료 프로젝트</div>
+        </div>
+        <div class="glass-card rounded-2xl p-6 text-center">
+          <div class="text-4xl font-black gradient-text mb-2" data-count="6">0</div>
+          <div class="text-slate-300 text-sm font-medium">핵심 기술 스택</div>
+        </div>
+        <div class="glass-card rounded-2xl p-6 text-center">
+          <div class="text-4xl font-black gradient-text mb-2" data-count="100">0</div>
+          <div class="text-slate-300 text-sm font-medium">% 업무 자동화율</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- [4] SKILLS SECTION -->
+<!-- ============================================================ -->
+<section id="skills" class="py-24 px-6 bg-gradient-to-b from-transparent to-slate-800/30">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+      <h2 class="text-4xl font-black mb-3">Tech <span class="gradient-text">Skills</span></h2>
+      <div class="section-divider"></div>
+      <p class="text-slate-400 mt-4">다양한 기술 스택으로 문제를 해결합니다</p>
+    </div>
+
+    <!-- DB Category -->
+    <div class="mb-10 fade-in">
+      <h3 class="text-sm font-semibold text-blue-400 uppercase tracking-widest mb-4">Database</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card skill-card rounded-xl p-5 flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.5">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+            </svg>
+          </div>
+          <span class="text-white font-semibold text-sm">Oracle</span>
+          <span class="text-slate-400 text-xs text-center">PL/SQL · 튜닝 · 설계</span>
+        </div>
+        <div class="glass-card skill-card rounded-xl p-5 flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-cyan-500/10 flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.5">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+            </svg>
+          </div>
+          <span class="text-white font-semibold text-sm">MS-SQL</span>
+          <span class="text-slate-400 text-xs text-center">T-SQL · 프로시저</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backend Category -->
+    <div class="mb-10 fade-in">
+      <h3 class="text-sm font-semibold text-blue-400 uppercase tracking-widest mb-4">Backend</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card skill-card rounded-xl p-5 flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#EAB308" stroke-width="1.5">
+              <path d="M12 2l9 4.5v9L12 22l-9-6.5v-9L12 2z"/>
+            </svg>
+          </div>
+          <span class="text-white font-semibold text-sm">Python</span>
+          <span class="text-slate-400 text-xs text-center">자동화 · AI · 데이터</span>
+        </div>
+        <div class="glass-card skill-card rounded-xl p-5 flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-orange-500/10 flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="1.5">
+              <path d="M4 17l6-6-6-6"/><path d="M12 19h8"/>
+            </svg>
+          </div>
+          <span class="text-white font-semibold text-sm">Java</span>
+          <span class="text-slate-400 text-xs text-center">Spring · 엔터프라이즈</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frontend Category -->
+    <div class="fade-in">
+      <h3 class="text-sm font-semibold text-blue-400 uppercase tracking-widest mb-4">Frontend</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card skill-card rounded-xl p-5 flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-yellow-400/10 flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="1.5">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+            </svg>
+          </div>
+          <span class="text-white font-semibold text-sm">JavaScript</span>
+          <span class="text-slate-400 text-xs text-center">ES6+ · DOM · 비동기</span>
+        </div>
+        <div class="glass-card skill-card rounded-xl p-5 flex flex-col items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-blue-400/10 flex items-center justify-center">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1.5">
+              <circle cx="12" cy="12" r="3"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M2 12h20M12 2c-2.76 4.5-2.76 15.5 0 20M12 2c2.76 4.5 2.76 15.5 0 20"/>
+            </svg>
+          </div>
+          <span class="text-white font-semibold text-sm">React</span>
+          <span class="text-slate-400 text-xs text-center">Hooks · 상태관리</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- [5] PROJECTS SECTION -->
+<!-- ============================================================ -->
+<section id="projects" class="py-24 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+      <h2 class="text-4xl font-black mb-3">Key <span class="gradient-text">Projects</span></h2>
+      <div class="section-divider"></div>
+      <p class="text-slate-400 mt-4">주요 구축 시스템</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8">
+      <!-- Project 1 -->
+      <div class="project-card glass-card rounded-2xl overflow-hidden fade-in"
+           onclick="openModal('lms')">
+        <div class="h-48 bg-gradient-to-br from-blue-600/30 to-cyan-600/30 flex items-center justify-center relative overflow-hidden">
+          <div class="absolute inset-0 opacity-10"
+               style="background-image: radial-gradient(circle at 30% 40%, #3B82F6 0%, transparent 50%), radial-gradient(circle at 70% 60%, #06B6D4 0%, transparent 50%)">
+          </div>
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1" class="relative z-10">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-xs font-semibold text-blue-400 bg-blue-400/10 px-3 py-1 rounded-full">LMS</span>
+            <span class="text-xs font-semibold text-cyan-400 bg-cyan-400/10 px-3 py-1 rounded-full">교육 시스템</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">사내 LMS 시스템 구축</h3>
+          <p class="text-slate-400 text-sm leading-relaxed mb-4">
+            직원 교육 관리를 디지털화한 전사 학습관리시스템(LMS).
+            온라인 수강, 진도 관리, 수료증 발급까지 통합 구현.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <span class="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">Java</span>
+            <span class="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">Oracle</span>
+            <span class="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">React</span>
+          </div>
+          <button class="mt-4 text-blue-400 text-sm font-semibold flex items-center gap-1 hover:text-blue-300 transition-colors">
+            상세보기
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Project 2 -->
+      <div class="project-card glass-card rounded-2xl overflow-hidden fade-in"
+           onclick="openModal('ai-report')">
+        <div class="h-48 bg-gradient-to-br from-purple-600/30 to-blue-600/30 flex items-center justify-center relative overflow-hidden">
+          <div class="absolute inset-0 opacity-10"
+               style="background-image: radial-gradient(circle at 30% 40%, #8B5CF6 0%, transparent 50%), radial-gradient(circle at 70% 60%, #3B82F6 0%, transparent 50%)">
+          </div>
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="1" class="relative z-10">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-xs font-semibold text-purple-400 bg-purple-400/10 px-3 py-1 rounded-full">AI</span>
+            <span class="text-xs font-semibold text-blue-400 bg-blue-400/10 px-3 py-1 rounded-full">GCS 기반</span>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">지능형 AI 학습리포트 시스템</h3>
+          <p class="text-slate-400 text-sm leading-relaxed mb-4">
+            GCS 기반 클라우드 스토리지와 AI를 결합한 학습 분석 리포트 시스템.
+            개인화된 학습 패턴 분석 및 맞춤형 리포트 자동 생성.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <span class="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">Python</span>
+            <span class="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">GCS</span>
+            <span class="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">AI/ML</span>
+          </div>
+          <button class="mt-4 text-blue-400 text-sm font-semibold flex items-center gap-1 hover:text-blue-300 transition-colors">
+            상세보기
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- [5-B] PROJECT MODAL -->
+<!-- ============================================================ -->
+<div id="modal-overlay" onclick="closeModalOnOverlay(event)">
+  <div id="modal-box" class="glass-card rounded-2xl p-8 max-w-lg w-full mx-4 relative max-h-[90vh] overflow-y-auto">
+    <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- [6] CONTACT SECTION -->
+<!-- ============================================================ -->
+<section id="contact" class="py-24 px-6 bg-gradient-to-b from-transparent to-slate-800/20">
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center mb-16 fade-in">
+      <h2 class="text-4xl font-black mb-3">Get in <span class="gradient-text">Touch</span></h2>
+      <div class="section-divider"></div>
+      <p class="text-slate-400 mt-4">프로젝트 협업이나 문의사항이 있으시면 연락해 주세요</p>
+    </div>
+
+    <div class="max-w-md mx-auto fade-in">
+      <div class="glass-card rounded-2xl p-8 text-center">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center mx-auto mb-6 border border-blue-400/30">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1.5">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+        <h3 class="text-white font-bold text-lg mb-2">이메일</h3>
+        <p class="text-slate-400 text-sm mb-6">가장 빠르게 연락할 수 있는 방법입니다</p>
+        <div class="flex items-center justify-between glass-card rounded-xl px-4 py-3 mb-4">
+          <span class="text-slate-200 font-mono text-sm">devpm.kim@gmail.com</span>
+          <button id="copy-btn" onclick="copyEmail()"
+                  class="text-blue-400 hover:text-blue-300 transition-colors ml-2 flex-shrink-0"
+                  title="이메일 복사">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+        </div>
+        <button onclick="copyEmail()" class="btn-primary w-full text-white font-semibold py-3 rounded-xl">
+          이메일 주소 복사
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- [7] FOOTER -->
+<!-- ============================================================ -->
+<footer class="py-8 px-6 border-t border-slate-800">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-slate-500 text-sm">
+    <span class="gradient-text font-bold text-base">KYS</span>
+    <span>© 2026 김유신. All rights reserved.</span>
+    <span>PM & Developer</span>
+  </div>
+</footer>
+
+<!-- ============================================================ -->
+<!-- TOAST NOTIFICATION -->
+<!-- ============================================================ -->
+<div id="toast">
+  <div class="glass-card rounded-xl px-6 py-3 flex items-center gap-3 border border-green-500/30">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span class="text-slate-200 text-sm font-medium">이메일이 클립보드에 복사되었습니다!</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT -->
+<!-- ============================================================ -->
+<script>
+// ─── Particle Background ────────────────────────────────────────
+(function initParticles() {
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let animId;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function createParticles() {
+    particles = [];
+    const count = Math.floor((canvas.width * canvas.height) / 15000);
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.5,
+        dx: (Math.random() - 0.5) * 0.4,
+        dy: (Math.random() - 0.5) * 0.4,
+        opacity: Math.random() * 0.5 + 0.1,
+      });
+    }
+  }
+
+  function drawConnections() {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dist = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(59, 130, 246, ${0.12 * (1 - dist / 120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawConnections();
+    particles.forEach(p => {
+      p.x += p.dx;
+      p.y += p.dy;
+      if (p.x < 0 || p.x > canvas.width)  p.dx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(99, 179, 246, ${p.opacity})`;
+      ctx.fill();
+    });
+    animId = requestAnimationFrame(animate);
+  }
+
+  resize();
+  createParticles();
+  animate();
+
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(animId);
+    resize();
+    createParticles();
+    animate();
+  });
+})();
+
+// ─── Typing Animation ───────────────────────────────────────────
+(function initTyping() {
+  const texts = ['PM & Developer', '시스템 기획자', '업무 자동화 전문가', '사내 기술 리더'];
+  let ti = 0, ci = 0, deleting = false;
+  const el = document.getElementById('typing-text');
+
+  function tick() {
+    const current = texts[ti];
+    if (!deleting) {
+      el.textContent = current.slice(0, ci + 1);
+      ci++;
+      if (ci === current.length) {
+        deleting = true;
+        setTimeout(tick, 1800);
+        return;
+      }
+    } else {
+      el.textContent = current.slice(0, ci - 1);
+      ci--;
+      if (ci === 0) {
+        deleting = false;
+        ti = (ti + 1) % texts.length;
+      }
+    }
+    setTimeout(tick, deleting ? 60 : 100);
+  }
+  setTimeout(tick, 800);
+})();
+
+// ─── Scroll Fade-in (Intersection Observer) ─────────────────────
+(function initFadeIn() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+})();
+
+// ─── Count-Up Animation ─────────────────────────────────────────
+(function initCountUp() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target;
+        const target = parseInt(el.dataset.count, 10);
+        const start = performance.now();
+        const duration = 1500;
+
+        function update(now) {
+          const elapsed = now - start;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+          el.textContent = Math.round(eased * target);
+          if (progress < 1) requestAnimationFrame(update);
+          else el.textContent = target;
+        }
+        requestAnimationFrame(update);
+        observer.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('[data-count]').forEach(el => observer.observe(el));
+})();
+
+// ─── Navbar Scroll Blur ─────────────────────────────────────────
+(function initNavbar() {
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 30);
+  }, { passive: true });
+})();
+
+// ─── Active Nav Section (Intersection Observer) ─────────────────
+(function initActiveNav() {
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-40% 0px -50% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+})();
+
+// ─── Mobile Hamburger Menu ──────────────────────────────────────
+(function initHamburger() {
+  const btn = document.getElementById('hamburger');
+  const menu = document.getElementById('mobile-menu');
+  const lines = btn.querySelectorAll('.ham-line');
+
+  btn.addEventListener('click', () => {
+    const open = menu.classList.toggle('open');
+    // Animate hamburger lines
+    if (open) {
+      lines[0].style.transform = 'translateY(8px) rotate(45deg)';
+      lines[1].style.opacity = '0';
+      lines[2].style.transform = 'translateY(-8px) rotate(-45deg)';
+    } else {
+      lines[0].style.transform = '';
+      lines[1].style.opacity = '';
+      lines[2].style.transform = '';
+    }
+  });
+
+  // Close on mobile link click
+  document.querySelectorAll('.mobile-nav').forEach(link => {
+    link.addEventListener('click', () => {
+      menu.classList.remove('open');
+      lines[0].style.transform = '';
+      lines[1].style.opacity = '';
+      lines[2].style.transform = '';
+    });
+  });
+})();
+
+// ─── Email Copy + Toast ─────────────────────────────────────────
+let toastTimer = null;
+
+function copyEmail() {
+  const email = 'devpm.kim@gmail.com';
+  navigator.clipboard.writeText(email).then(() => {
+    showToast();
+  }).catch(() => {
+    // Fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = email;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast();
+  });
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ─── Project Modal Data ─────────────────────────────────────────
+const modalData = {
+  lms: {
+    badge: 'LMS',
+    badgeColor: 'blue',
+    title: '사내 LMS 시스템 구축',
+    description: '전사 임직원의 교육 과정을 디지털화한 학습관리시스템(LMS)입니다. 기존의 오프라인 집합 교육 의존 방식을 온라인 자기주도 학습 체계로 전환하여 교육 효율을 크게 높였습니다.',
+    features: [
+      '온라인 동영상 강의 스트리밍 및 진도율 관리',
+      '수강 완료 후 자동 수료증 발급',
+      '교육 이수 현황 대시보드 및 통계',
+      '관리자 커리큘럼 편성 도구',
+      '모바일 반응형 학습 환경'
+    ],
+    stack: ['Java', 'Spring Boot', 'Oracle', 'React', 'AWS S3'],
+    outcome: '전사 교육 이수율 40% 향상, 오프라인 교육 비용 30% 절감'
+  },
+  'ai-report': {
+    badge: 'AI',
+    badgeColor: 'purple',
+    title: 'GCS기반 지능형 AI 학습리포트 시스템',
+    description: 'Google Cloud Storage(GCS) 기반 클라우드 인프라와 AI/ML 기술을 결합한 학습 분석 리포트 시스템입니다. 학습자 행동 데이터를 수집·분석하여 개인화된 인사이트를 제공합니다.',
+    features: [
+      'GCS 기반 학습 데이터 수집 파이프라인',
+      'AI를 활용한 학습 패턴 분석',
+      '개인별 맞춤 학습 리포트 자동 생성',
+      '약점 영역 진단 및 추천 커리큘럼 제시',
+      '관리자/학습자용 실시간 대시보드'
+    ],
+    stack: ['Python', 'GCS', 'AI/ML', 'BigQuery', 'React'],
+    outcome: '학습자 만족도 35% 향상, 개인화 리포트 자동화로 운영 공수 60% 절감'
+  }
+};
+
+function openModal(key) {
+  const data = modalData[key];
+  if (!data) return;
+  const colorMap = { blue: '#3B82F6', purple: '#8B5CF6', cyan: '#06B6D4' };
+  const color = colorMap[data.badgeColor] || '#3B82F6';
+
+  document.getElementById('modal-content').innerHTML = `
+    <div class="mb-1">
+      <span class="text-xs font-semibold px-3 py-1 rounded-full"
+            style="color:${color}; background:${color}20;">${data.badge}</span>
+    </div>
+    <h3 class="text-xl font-bold text-white mt-3 mb-3">${data.title}</h3>
+    <p class="text-slate-400 text-sm leading-relaxed mb-5">${data.description}</p>
+
+    <h4 class="text-sm font-semibold text-blue-400 uppercase tracking-wide mb-3">주요 기능</h4>
+    <ul class="space-y-2 mb-5">
+      ${data.features.map(f => `
+        <li class="flex items-start gap-2 text-sm text-slate-300">
+          <svg class="flex-shrink-0 mt-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          ${f}
+        </li>`).join('')}
+    </ul>
+
+    <h4 class="text-sm font-semibold text-blue-400 uppercase tracking-wide mb-3">기술 스택</h4>
+    <div class="flex flex-wrap gap-2 mb-5">
+      ${data.stack.map(t => `<span class="text-xs bg-slate-700/60 text-slate-300 px-3 py-1 rounded-full">${t}</span>`).join('')}
+    </div>
+
+    <div class="rounded-xl p-4 border" style="background:${color}10; border-color:${color}30;">
+      <p class="text-xs font-semibold mb-1" style="color:${color};">성과</p>
+      <p class="text-sm text-slate-300">${data.outcome}</p>
+    </div>
+  `;
+
+  const overlay = document.getElementById('modal-overlay');
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>
